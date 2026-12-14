@@ -26,8 +26,10 @@ haemorrhagic conjunctivitis.
 
 ## How it works
 
-- A GitHub Actions job ([`snapshot.yml`](.github/workflows/snapshot.yml)) runs daily at
-  01:23 UTC (09:23 Taiwan time). It runs [`scripts/snapshot.sh`](scripts/snapshot.sh).
+- [`scripts/snapshot.sh`](scripts/snapshot.sh) runs on a computer in Taiwan.
+  Taiwan CDC's file server (`od.cdc.gov.tw`) does not accept connections from outside
+  Taiwan, GitHub's servers included (tested 2026-12-14). The GitHub Actions workflow
+  [`snapshot.yml`](.github/workflows/snapshot.yml) is therefore kept but disabled.
 - Each file is requested with `If-Modified-Since`. On Tuesdays (UTC) every file is
   downloaded in full and compared by hash, which catches changes the server did not date.
 - When a file's SHA-256 differs from the last stored version, the file is gzip-compressed
