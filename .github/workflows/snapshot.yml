@@ -28,6 +28,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Connectivity check
+        run: |
+          for u in https://od.cdc.gov.tw/eic/Weekly_Age_County_Gender_MPXV.csv https://data.cdc.gov.tw/; do
+            curl -sS -o /dev/null --connect-timeout 20 --max-time 120 \
+              -w "$u -> HTTP %{http_code}, IP %{remote_ip}, connect %{time_connect}s, first byte %{time_starttransfer}s, total %{time_total}s, %{size_download} bytes, %{speed_download} B/s\n" "$u" \
+              || echo "$u -> curl failed (exit $?)"
+          done
+
       - name: Capture changed files
         env:
           GH_TOKEN: ${{ github.token }}

@@ -66,7 +66,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
   prev_lm="$(latest_field "$f" 4)"
   zopt=()
   [[ "$FORCE" != "1" && -n "$prev_sha" && -n "$prev_lm" ]] && zopt=(-z "$prev_lm")
-  code="$(curl -sS -L --max-time 900 --retry 3 --retry-delay 20 ${zopt[@]+"${zopt[@]}"} \
+  code="$(curl -sS -L --connect-timeout 30 --max-time 600 --retry 2 --retry-delay 20 ${zopt[@]+"${zopt[@]}"} \
             -D "$WORK/headers/$f.txt" -o "$WORK/raw/$f" -w '%{http_code}' "$url" \
             2>"$WORK/headers/$f.err")" || code="000"
   lm="$(grep -i '^last-modified:' "$WORK/headers/$f.txt" 2>/dev/null | tail -1 | cut -d' ' -f2- | tr -d '\r')"
