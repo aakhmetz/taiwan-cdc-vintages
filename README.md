@@ -26,10 +26,16 @@ haemorrhagic conjunctivitis.
 
 ## How it works
 
-- [`scripts/snapshot.sh`](scripts/snapshot.sh) runs on a computer in Taiwan.
-  Taiwan CDC's file server (`od.cdc.gov.tw`) does not accept connections from outside
-  Taiwan, GitHub's servers included (tested 2026-12-14). The GitHub Actions workflow
-  [`snapshot.yml`](.github/workflows/snapshot.yml) is therefore kept but disabled.
+- Taiwan CDC's file server (`od.cdc.gov.tw`) does not accept connections from outside
+  Taiwan, GitHub's servers included (tested 2026-12-14). The capture therefore runs on
+  a computer in Taiwan: [`scripts/run_daily_mac.sh`](scripts/run_daily_mac.sh), a
+  launchd job installed by [`scripts/install_mac.sh`](scripts/install_mac.sh), runs
+  [`scripts/snapshot.sh`](scripts/snapshot.sh) daily at 10:07 Taiwan time.
+- **Archive period: 13 Dec 2026 to 31 Jul 2027.** The job removes itself after the end
+  date (`END_DATE`), which can be extended.
+- A weekly GitHub Actions [`watchdog`](.github/workflows/watchdog.yml) reads the
+  manifests and fails (GitHub then e-mails the owner) if no capture has run for more
+  than 3 days or no new NHI/RODS version has been stored for more than 8 days.
 - Each file is requested with `If-Modified-Since`. On Tuesdays (UTC) every file is
   downloaded in full and compared by hash, which catches changes the server did not date.
 - When a file's SHA-256 differs from the last stored version, the file is gzip-compressed
@@ -69,7 +75,10 @@ gunzip -c RODS_Influenza_like_illness.csv.gz | sha256sum
   2026-12-13 15:02:15 UTC with the same procedure and uploaded on 2026-12-14. Its public
   timestamp is therefore the upload time.
 - A failed download marks the run as failed and is retried the next day.
-- GitHub may delay scheduled runs by up to an hour or more at busy times.
+- The capture computer must be on. If it is asleep at 10:07 the job runs when it wakes,
+  but days when it is off are missed. The NHI and RODS files stay online for a week, so a
+  weekly version is lost only if the computer is off all week; daily dengue versions can
+  be missed.
 
 ## Source and licences
 

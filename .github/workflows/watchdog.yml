@@ -1,0 +1,47 @@
+name: watchdog
+
+# GitHub's servers cannot reach Taiwan CDC's file server, so captures run daily
+# on a computer in Taiwan (scripts/run_daily_mac.sh). This weekly job only reads
+# the manifests and fails, so that GitHub e-mails the repository owner, if
+#   (a) no capture run has been recorded for more than 3 days, or
+#   (b) no new NHI/RODS version has been stored for more than 8 days.
+# It does nothing after END_DATE (keep in sync with scripts/run_daily_mac.sh).
+on:
+  schedule:
+    - cron: "0 3 * * 3"   # Wednesdays 03:00 UTC = 11:00 Taiwan
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check the archive is being updated
+        env:
+          END_DATE: "2027-07-31"
+        run: |
+          today="$(date -u +%Y-%m-%d)"
+          if [[ "$today" > "$END_DATE" ]]; then
+            echo "Archive period ended on $END_DATE; nothing to check."; exit 0
+          fi
+          now=$(date -u +%s)
+          last_run=$(awk -F'\t' 'NR>1 {print $1}' manifests/checks.tsv | sort | tail -1)
+          last_run_iso="$(echo "$last_run" | sed -E 's/^([0-9-]+T[0-9]{2})([0-9]{2})([0-9]{2})Z$/\1:\2:\3Z/')"
+          last_new=$(awk -F'\t' 'NR>1 && $1 ~ /^(NHI|RODS)_/ {print $5}' manifests/index.tsv | sort | tail -1)
+          run_age=$(( (now - $(date -u -d "$last_run_iso" +%s)) / 86400 ))
+          new_age=$(( (now - $(date -u -d "$last_new" +%s)) / 86400 ))
+          echo "Last capture run: $last_run_iso ($run_age days ago)"
+          echo "Last new NHI/RODS version: $last_new ($new_age days ago)"
+          fail=0
+          if (( run_age > 3 )); then
+            echo "::error::No capture run for $run_age days. Is the Mac job running? (launchctl print gui/\$(id -u)/local.taiwan-cdc-vintages)"; fail=1
+          fi
+          if (( new_age > 8 )); then
+            echo "::error::No new NHI/RODS version for $new_age days: downloads failing, or Taiwan CDC has not updated its files."; fail=1
+          fi
+          exit $fail
