@@ -1,0 +1,31 @@
+# Taiwan CDC open-data files archived by scripts/snapshot.sh
+# (served at https://od.cdc.gov.tw/eic/<file>; one file per line)
+
+# NHI syndromic visits: outpatient + inpatient, with total-visit denominator (weekly)
+NHI_Influenza_like_illness.csv
+NHI_Influenza.csv
+NHI_EnteroviralInfection.csv
+NHI_HandFootMouthDisease.csv
+NHI_Herpangina.csv
+NHI_COVID-19.csv
+NHI_AcuteUpperRespiratoryInfections.csv
+NHI_OtherPneumonia.csv
+NHI_Diarrhea.csv
+NHI_Varicella.csv
+NHI_ScarletFever.csv
+
+# RODS emergency-department syndromic counts, no denominator (weekly)
+RODS_Influenza_like_illness.csv
+RODS_EnteroviralInfection.csv
+RODS_HandFootMouthDisease.csv
+RODS_Herpangina.csv
+RODS_COVID-19.csv
+RODS_AcuteDiarrhea.csv
+RODS_AcuteHemorrhagicConjunctivitis.csv
+
+# Notifiable-disease weekly tables
+Weekly_Age_County_Gender_19SC.csv
+Weekly_Age_County_Gender_MPXV.csv
+
+# Dengue line list (daily)
+Dengue_Daily.csv

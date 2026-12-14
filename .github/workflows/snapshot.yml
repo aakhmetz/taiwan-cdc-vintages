@@ -1,0 +1,39 @@
+name: snapshot
+
+# Daily check of the Taiwan CDC open-data files listed in files.txt.
+# NHI/RODS files are regenerated weekly at ~22:15 UTC, observed on a Sunday
+# (13 Dec 2026) and a Monday (7 Dec 2026), i.e. Mon/Tue ~06:15 Taiwan time;
+# Dengue_Daily.csv is regenerated daily (~22:40 UTC). 01:23 UTC = 09:23 Taiwan.
+on:
+  schedule:
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Download every file in full (ignore Last-Modified)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Capture changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH: "1"
+          FORCE: ${{ inputs.force && '1' || '0' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          bash scripts/snapshot.sh
