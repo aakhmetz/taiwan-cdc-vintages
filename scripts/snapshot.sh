@@ -3,7 +3,9 @@
 #  snapshot.sh: capture new versions ("vintages") of Taiwan CDC open
 #  surveillance files and record them with SHA-256 hashes.
 #
-#  Runs daily on GitHub Actions (.github/workflows/snapshot.yml).
+#  Run twice daily by cron on a Linux server in Taiwan
+#  (scripts/run_daily_server.sh); Taiwan CDC's server refuses connections from
+#  outside Taiwan, so this cannot run on GitHub's servers.
 #  For each file listed in files.txt:
 #    * conditional download (If-Modified-Since = last recorded Last-Modified).
 #      On Tuesdays (UTC), or with FORCE=1, every file is downloaded in full
@@ -14,12 +16,12 @@
 #  Every run appends one line to manifests/checks.tsv.
 #
 #  Environment:
-#    PUBLISH=1  create the release, commit and push the manifests (CI).
+#    PUBLISH=1  create the release, commit and push the manifests.
 #               Otherwise a dry run: everything is prepared in a temporary
 #               directory and nothing in the repository is changed.
 #    FORCE=1    download every file in full regardless of Last-Modified.
-#  Exit status is non-zero if any download failed (GitHub then e-mails the
-#  repository owner); successful files are still stored.
+#  Exit status is non-zero if any download failed; successful files are
+#  still stored.
 # =============================================================================
 set -uo pipefail
 
@@ -112,6 +114,7 @@ printf "%s\t%s\t%s\t%s\t%s\n" "$STAMP" "$n_new" "$n_same" "$n_fail" "$( (( n_new
 
 # ---- publish -------------------------------------------------------------------
 if [[ "$PUBLISH" == "1" ]]; then
+  cd "$REPO" || exit 3   # gh and git act on the repository in the current folder
   if (( n_new > 0 )); then
     ( cd "$WORK/out" && for g in *.gz; do printf "%s  %s\n" "$(sha256 "$g")" "$g"; done > SHA256SUMS_gz.txt )
     cp "$RUNS/$STAMP.tsv" "$WORK/out/MANIFEST_$STAMP.tsv"
@@ -120,10 +123,10 @@ if [[ "$PUBLISH" == "1" ]]; then
       --notes "Files whose content changed since the previously stored version (n = $n_new), downloaded $STAMP (UTC) from $BASE/. SHA-256 of the uncompressed files: MANIFEST_$STAMP.tsv (column sha256). SHA-256 of the .gz assets: SHA256SUMS_gz.txt. Source: Taiwan CDC open data (CC0; RODS_AcuteDiarrhea, Weekly_Age_County_Gender_19SC and _MPXV: CC BY 4.0, attribution Taiwan CDC)." \
       || { echo "release creation failed" >&2; exit 2; }
   fi
-  git -C "$REPO" add manifests
-  git -C "$REPO" commit -q -m "Snapshot $STAMP: $n_new new, $n_same unchanged, $n_fail failed" || true
-  git -C "$REPO" pull -q --rebase || true
-  git -C "$REPO" push -q || { echo "push failed" >&2; exit 3; }
+  git add manifests
+  git commit -q -m "Snapshot $STAMP: $n_new new, $n_same unchanged, $n_fail failed" || true
+  git pull -q --rebase || git rebase --abort 2>/dev/null
+  git push -q || { echo "push failed" >&2; exit 3; }
 else
   echo "Dry run: nothing published. Outputs in $WORK"
   echo "  run manifest: $RUN"
